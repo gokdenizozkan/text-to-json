@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Text to JSON</title>
+    <link rel="stylesheet" href="sakura/sakura.css">
+    <link rel="stylesheet" href="muvazin.css">
+    <style>
+        textarea {
+            box-sizing: border-box;
+            min-height: 12rem;
+            resize: vertical;
+            width: 100%;
+        }
+
+        button {
+            margin-right: 0.5rem;
+        }
+
+        button[aria-pressed="true"] {
+            background-color: var(--theme-color-text-reading);
+            border-color: var(--theme-color-text-reading);
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Text to JSON</h1>
+
+        <form id="converter-form">
+            <label for="source-text">Text</label>
+            <textarea id="source-text" dir="auto" placeholder="Lorem ipsum&#10;dolor sit amet..."></textarea>
+
+            <p>
+                <button type="submit">Convert</button>
+                <button type="button" id="copy-output">Copy</button>
+                <button type="button" id="clear-text">Clear</button>
+            </p>
+
+            <label for="json-text">JSON string</label>
+            <textarea id="json-text" dir="ltr" readonly spellcheck="false"></textarea>
+
+            <p>
+                <button type="button" class="decorator-button" data-decorator="none">X</button>
+                <button type="button" class="decorator-button" data-decorator="string" aria-pressed="true">""</button>
+                <button type="button" class="decorator-button" data-decorator="single">''</button>
+                <button type="button" class="decorator-button" data-decorator="object">{""}</button>
+            </p>
+        </form>
+    </main>
+
+    <script>
+        const form = document.getElementById("converter-form");
+        const sourceText = document.getElementById("source-text");
+        const jsonText = document.getElementById("json-text");
+        const copyOutput = document.getElementById("copy-output");
+        const clearText = document.getElementById("clear-text");
+        const decoratorButtons = document.querySelectorAll(".decorator-button");
+        let selectedDecorator = "string";
+
+        function convertText() {
+            const escapedText = JSON.stringify(sourceText.value).slice(1, -1);
+
+            if (selectedDecorator === "none") {
+                jsonText.value = escapedText;
+                return;
+            }
+
+            if (selectedDecorator === "object") {
+                jsonText.value = "{\"text\":\"" + escapedText + "\"}";
+                return;
+            }
+
+            if (selectedDecorator === "single") {
+                jsonText.value = "'" + escapedText.replaceAll("'", "\\'") + "'";
+                return;
+            }
+
+            jsonText.value = "\"" + escapedText + "\"";
+        }
+
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            convertText();
+        });
+
+        sourceText.addEventListener("input", convertText);
+
+        copyOutput.addEventListener("click", function () {
+            jsonText.select();
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(jsonText.value);
+                return;
+            }
+
+            document.execCommand("copy");
+        });
+
+        clearText.addEventListener("click", function () {
+            sourceText.value = "";
+            convertText();
+            sourceText.focus();
+        });
+
+        decoratorButtons.forEach(function (decoratorButton) {
+            decoratorButton.addEventListener("click", function () {
+                selectedDecorator = decoratorButton.dataset.decorator;
+
+                decoratorButtons.forEach(function (button) {
+                    button.removeAttribute("aria-pressed");
+                });
+
+                decoratorButton.setAttribute("aria-pressed", "true");
+                convertText();
+            });
+        });
+
+        convertText();
+    </script>
+</body>
+</html>
